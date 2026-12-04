@@ -2,6 +2,9 @@ bot:
   version_updates:
     exclude:
     - '43'
+    # UCX has a stray v1.23.2 tag with no published release tarball.
+    # Remove this exclusion once the upstream tag issue is resolved.
+    - '1.23.2'
 build_platform:
   linux_ppc64le: linux_64
 conda_build:
