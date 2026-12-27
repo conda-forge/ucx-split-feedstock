@@ -1,3 +1,5 @@
+DOCKER_PLATFORM:
+- linux/aarch64
 c_compiler:
 - gcc
 c_compiler_version:
@@ -25,7 +27,7 @@ rdma_core:
 target_platform:
 - linux-aarch64
 ucx:
-- '1.22'
+- '1.23'
 zip_keys:
 - - c_compiler_version
   - cxx_compiler_version
