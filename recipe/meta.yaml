@@ -9,8 +9,8 @@ source:
   sha256: a4e354935de55083a7c52a81ee245bd439af96d216362dbf9c996970fc2230ce
 
 build:
-  skip: true  # [(not linux) or cuda_compiler_version in (undefined, "None", "12.6")]
-  number: 0
+  skip: true  # [(not linux) or cuda_compiler_version in (undefined, "12.6") or (cuda_compiler_version == "None" and not riscv64)]
+  number: 1
 
 outputs:
   - name: ucx
@@ -18,19 +18,20 @@ outputs:
     build:
       run_exports:
         - {{ pin_subpackage("ucx", max_pin="x.x") }}
-      ignore_run_exports_from:
-        - {{ compiler("cuda") }}
-        - cuda-cudart-dev
-      missing_dso_whitelist:
-        - "*libcuda.so*"
-        - "*libcudart.so*"
-        - "*libnvidia-ml.so*"
+      ignore_run_exports_from:  # [cuda_compiler_version != "None"]
+        - {{ compiler("cuda") }}  # [cuda_compiler_version != "None"]
+        - cuda-cudart-dev  # [cuda_compiler_version != "None"]
+      missing_dso_whitelist:  # [cuda_compiler_version != "None"]
+        - "*libcuda.so*"  # [cuda_compiler_version != "None"]
+        - "*libcudart.so*"  # [cuda_compiler_version != "None"]
+        - "*libnvidia-ml.so*"  # [cuda_compiler_version != "None"]
     requirements:
       build:
         - {{ stdlib("c") }}
         - {{ compiler("c") }}
         - {{ compiler("cxx") }}
-        - {{ compiler("cuda") }}
+        - {{ compiler("cuda") }}  # [cuda_compiler_version != "None"]
+        - gnuconfig
         - automake
         - autoconf
         - libtool
@@ -38,16 +39,16 @@ outputs:
         - pkgconf
         - libgomp
       host:
-        - cuda-version {{ cuda_compiler_version }}
-        - cuda-cudart-dev
-        - cuda-nvml-dev
+        - cuda-version {{ cuda_compiler_version }}  # [cuda_compiler_version != "None"]
+        - cuda-cudart-dev  # [cuda_compiler_version != "None"]
+        - cuda-nvml-dev  # [cuda_compiler_version != "None"]
         - rdma-core
-      run_constrained:
-        - {{ pin_compatible("cuda-version", min_pin="x") }}
+      run_constrained:  # [cuda_compiler_version != "None"]
+        - {{ pin_compatible("cuda-version", min_pin="x") }}  # [cuda_compiler_version != "None"]
         # The actual version constraint comes from cuda-version, so below we explicit list
         # them only to codify that these are expected (but optional) dependencies when CUDA
         # is in use.
-        - cuda-cudart
+        - cuda-cudart  # [cuda_compiler_version != "None"]
 
     script: install_ucx.sh
     test:
@@ -60,7 +61,8 @@ outputs:
         - test ! -f "${PREFIX}/lib/libucs.a"
         - test -f "${PREFIX}/lib/libuct${SHLIB_EXT}"
         - test ! -f "${PREFIX}/lib/libuct.a"
-        - test -f "${PREFIX}/bin/.ucx-post-link.sh"
+        - test -x "${PREFIX}/bin/.ucx-post-link.sh"  # [cuda_compiler_version != "None"]
+        - test ! -f "${PREFIX}/bin/.ucx-post-link.sh"  # [cuda_compiler_version == "None"]
         - test -f "${PREFIX}/bin/ucx_info"
         # Fails on ppc64le
         - ucx_info -v  # [not ppc64le]
